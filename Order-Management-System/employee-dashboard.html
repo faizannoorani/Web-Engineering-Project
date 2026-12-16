@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Dashboard | Order Management System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header>
+    <h1><a href="index.html">Order Management System</a></h1>
+    <nav id="main-nav">
+      <ul>
+        <li><a href="employee-dashboard.html" class="active">Dashboard</a></li>
+        <li><a href="new-order.html">New Order</a></li>
+        <li><a href="my-orders.html">My Orders</a></li>
+        <li><a href="commission.html">Commission</a></li>
+        <li><a href="#" id="theme-toggle">🌙 Dark Mode</a></li>
+        <li><a href="login.html">Logout</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <h2 class="page-title">Employee Dashboard</h2>
+    <section class="card-container">
+      <article class="card ">
+        <h3>Total Orders</h3>
+        <p class="number">25</p>
+      </article>
+      <article class="card orange">
+        <h3>Pending Orders</h3>
+        <p class="number">6</p>
+      </article>
+      <article class="card green">
+        <h3>Approved Orders</h3>
+        <p class="number">17</p>
+      </article>
+      <article class="card ">
+        <h3>Monthly Commission</h3>
+        <p class="number">Rs. 12,500</p>
+      </article>
+    </section>
+
+    <section class="box">
+      <h3>Workflow</h3>
+      <p class="workflow">Login &rarr; Dashboard &rarr; Submit Order &rarr; Pending &rarr; Admin Review &rarr; Approved / Rejected &rarr; Dispatch</p>
+    </section>
+
+    <section class="box">
+      <h3>Recent Orders</h3>
+      <div class="table-wrapper">
+        <table>
+          <tr><th>Order ID</th><th>Customer</th><th>Amount</th><th>Status</th></tr>
+          <tr><td>ORD-101</td><td>Ahmed Khan</td><td>Rs. 15,000</td><td><span class="status pending">Pending</span></td></tr>
+          <tr><td>ORD-102</td><td>Sara Ali</td><td>Rs. 8,500</td><td><span class="status approved">Approved</span></td></tr>
+          <tr><td>ORD-103</td><td>Bilal Hussain</td><td>Rs. 22,000</td><td><span class="status rejected">Rejected</span></td></tr>
+        </table>
+      </div>
+      <p><a class="btn" href="new-order.html">+ Add New Order</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p> 2026 Order Management System </p>
+  </footer>
+
+  <script src="js/script.js"></script>
+
+</body>
+</html>
