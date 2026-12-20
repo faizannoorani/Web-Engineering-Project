@@ -1,25 +1,26 @@
 <?php
 require_once 'includes/auth.php';
 
-// Already logged in? Go straight to the right dashboard.
-if (isset($_SESSION['user_id'])) {
-    header('Location: ' . ($_SESSION['role'] === 'admin' ? 'admin-dashboard.php' : 'employee-dashboard.php'));
+$redirect = $_GET['redirect'] ?? $_POST['redirect'] ?? '';
+
+if (is_logged_in()) {
+    header('Location: ' . role_home(current_role()));
     exit;
 }
 
 $error = '';
-$username = '';
+$login = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
-    $username = trim($_POST['username'] ?? '');
+    $login = trim($_POST['login'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    if ($username === '' || $password === '') {
-        $error = 'Please enter both username and password.';
+    if ($login === '' || $password === '') {
+        $error = 'Please enter your username (or email) and password.';
     } else {
-        $stmt = $pdo->prepare('SELECT * FROM users WHERE username = ?');
-        $stmt->execute([$username]);
+        $stmt = $pdo->prepare('SELECT * FROM users WHERE username = ? OR email = ? LIMIT 1');
+        $stmt->execute([$login, strtolower($login)]);
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, $user['password_hash'])) {
@@ -27,52 +28,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['user_id'] = (int) $user['id'];
             $_SESSION['role']    = $user['role'];
             $_SESSION['name']    = $user['full_name'];
-            header('Location: ' . ($user['role'] === 'admin' ? 'admin-dashboard.php' : 'employee-dashboard.php'));
+
+            // Customers go back to where they were (e.g. checkout); staff go to their dashboard
+            $target = $user['role'] === 'customer'
+                ? safe_redirect($redirect, 'index.php')
+                : role_home($user['role']);
+            flash('Welcome back, ' . $user['full_name'] . '!');
+            header('Location: ' . $target);
             exit;
         }
-        $error = 'Invalid username or password.';
+        $error = 'Invalid username/email or password.';
     }
 }
+
+$pageTitle = 'Login';
+require 'includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login | Order Management System</title>
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body class="login-body">
+    <section class="auth-wrap">
+      <div class="auth-card auth-card-sm">
+        <h1>Welcome back</h1>
+        <p class="auth-sub">Login to your <?= SITE_NAME ?> account</p>
 
-  <main>
-    <section id="login-box">
-      <h1>Order Management System</h1>
-      <p>Please login to continue</p>
+        <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
+        <?= show_flash() ?>
 
-      <?php if ($error): ?>
-        <div class="alert alert-error"><?= e($error) ?></div>
-      <?php endif; ?>
-      <?= show_flash() ?>
+        <form action="login.php" method="post" id="login-form">
+          <?= csrf_field() ?>
+          <input type="hidden" name="redirect" value="<?= e($redirect) ?>">
+          <label for="login">Username or Email</label>
+          <input type="text" id="login" name="login" value="<?= e($login) ?>" placeholder="Enter username or email" required autofocus>
 
-      <form action="login.php" method="post" id="login-form">
-        <?= csrf_field() ?>
-        <label for="username">Username</label>
-        <input type="text" id="username" name="username" placeholder="Enter username" value="<?= e($username) ?>" required autofocus>
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="Enter password" required>
 
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" placeholder="Enter password" required>
-
-        <button type="submit" class="btn">Login</button>
-      </form>
-
-      <p><a href="index.php">&larr; Back to Home</a></p>
+          <button type="submit" class="btn btn-lg btn-block">Login</button>
+        </form>
+        <p class="auth-switch">New to <?= SITE_NAME ?>? <a href="signup.php<?= $redirect ? '?redirect=' . urlencode($redirect) : '' ?>">Create an account</a></p>
+      </div>
     </section>
-  </main>
-
-  <footer>
-    <p>&copy; <?= date('Y') ?> Order Management System</p>
-  </footer>
-
-  <script src="js/script.js"></script>
-</body>
-</html>
+<?php require 'includes/footer.php'; ?>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef0e1"/><stop offset="1" stop-color="#dcdfc6"/></linearGradient>
+  <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="600" height="600" fill="url(#bg)"/>
+<circle cx="300" cy="290" r="210" fill="#ffffff" opacity="0.35"/>
+<ellipse cx="300" cy="455" rx="200" ry="22" fill="url(#shadow)"/>
+<path d="M200 150 L 330 150 L 340 300 C 380 310 440 320 480 340 C 510 355 520 380 515 405 L 170 405 L 175 300 Z" fill="#6b6b3a" stroke="#454525" stroke-width="4"/>
+<path d="M165 405 L 520 405 L 515 445 L 170 445 Z" fill="#2c2a24"/>
+<g stroke="#2c2a24" stroke-width="5"><line x1="180" y1="432" x2="505" y2="432"/></g>
+<rect x="195" y="145" width="140" height="28" rx="8" fill="#454525"/>
+<g fill="none" stroke="#d6c08a" stroke-width="6" stroke-linecap="round">
+  <path d="M245 190 L 300 210 M245 225 L 300 245 M245 260 L 300 280 M300 190 L 245 210 M300 225 L 245 245 M300 260 L 245 280"/>
+</g>
+<path d="M180 330 L 340 330" stroke="#454525" stroke-width="4" stroke-dasharray="9 7"/>
+</svg>

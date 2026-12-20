@@ -30,7 +30,8 @@ $recent = $stmt->fetchAll();
 $pageTitle = 'Employee Dashboard';
 require 'includes/header.php';
 ?>
-    <h2 class="page-title">Welcome, <?= e($_SESSION['name']) ?></h2>
+    <h1 class="page-heading">Welcome, <?= e($_SESSION['name']) ?></h1>
+    <?= show_flash() ?>
 
     <section class="card-container">
       <article class="card">

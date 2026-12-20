@@ -74,10 +74,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ---- Save the order ----
     if (!$errors) {
         $stmt = $pdo->prepare(
-            'INSERT INTO orders
-               (employee_id, customer_name, contact, whatsapp, address, amount, description,
+            "INSERT INTO orders
+               (source, employee_id, customer_name, contact, whatsapp, address, amount, description,
                 payment_method, received, receipt_path)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+             VALUES ('employee', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         );
         $stmt->execute([
             $_SESSION['user_id'], $old['customer_name'], $old['contact'],
@@ -94,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $pageTitle = 'New Order';
 require 'includes/header.php';
 ?>
-    <h2 class="page-title">New Order</h2>
+    <h1 class="page-heading">New Order</h1>
 
     <?php if ($errors): ?>
       <div class="alert alert-error">

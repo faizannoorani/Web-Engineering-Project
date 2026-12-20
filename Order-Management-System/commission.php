@@ -28,7 +28,7 @@ foreach ($months as $m) {
 $pageTitle = 'My Commission';
 require 'includes/header.php';
 ?>
-    <h2 class="page-title">My Commission</h2>
+    <h1 class="page-heading">My Commission</h1>
 
     <section class="card-container">
       <article class="card">

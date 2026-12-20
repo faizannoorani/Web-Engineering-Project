@@ -1,8 +1,8 @@
 // =========================================================
-// Order Management System - client-side helpers
-// Data is saved by PHP on the server. JavaScript only helps
-// the user (live checks, payment logic, dark mode, confirms).
-// The server validates everything again.
+// ShopEase - client-side helpers
+// Data is saved by PHP on the server. JavaScript only helps the
+// user (menus, quantity buttons, live form checks). The server
+// validates everything again.
 // =========================================================
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -16,40 +16,116 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         banner.className = `js-alert-banner alert alert-${type}`;
         banner.textContent = message;
-        setTimeout(() => banner.remove(), 4000);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(() => banner.remove(), 5000);
     }
 
-    // ---------- Login form: only block submit if fields are empty ----------
+    const phone = /^03\d{9}$/;
+
+    // ---------- Header: account dropdown & mobile menu ----------
+    const accountBtn = document.getElementById("account-btn");
+    const accountDropdown = document.getElementById("account-dropdown");
+    if (accountBtn && accountDropdown) {
+        accountBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            accountDropdown.classList.toggle("open");
+        });
+        document.addEventListener("click", () => accountDropdown.classList.remove("open"));
+    }
+
+    const menuToggle = document.getElementById("menu-toggle");
+    const categoryBar = document.getElementById("category-bar");
+    if (menuToggle && categoryBar) {
+        menuToggle.addEventListener("click", () => categoryBar.classList.toggle("open"));
+    }
+
+    // ---------- Quantity +/- buttons ----------
+    document.querySelectorAll(".qty-box").forEach(box => {
+        const input = box.querySelector(".qty-input");
+        box.querySelectorAll(".qty-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const min = parseInt(input.min || "1", 10);
+                const max = parseInt(input.max || "99", 10);
+                const next = Math.min(max, Math.max(min, (parseInt(input.value, 10) || min) + parseInt(btn.dataset.step, 10)));
+                if (next !== parseInt(input.value, 10)) {
+                    input.value = next;
+                    if (input.dataset.autosubmit) input.form.submit();
+                }
+            });
+        });
+        if (input.dataset.autosubmit) {
+            input.addEventListener("change", () => input.form.submit());
+        }
+    });
+
+    // ---------- Login form ----------
     const loginForm = document.getElementById("login-form");
     if (loginForm) {
         loginForm.addEventListener("submit", (e) => {
-            const username = document.getElementById("username").value.trim();
-            const password = document.getElementById("password").value;
-            if (!username || !password) {
+            if (!loginForm.login.value.trim() || !loginForm.password.value) {
                 e.preventDefault();
-                showBanner(loginForm, "Please enter both username and password.");
+                showBanner(loginForm, "Please enter your username (or email) and password.");
             }
         });
     }
 
-    // ---------- New order form ----------
+    // ---------- Signup form ----------
+    const signupForm = document.getElementById("signup-form");
+    if (signupForm) {
+        signupForm.addEventListener("submit", (e) => {
+            const f = signupForm;
+            let error = "";
+            if (f.full_name.value.trim().length < 3) error = "Please enter your full name.";
+            else if (!/^[A-Za-z0-9_]{3,30}$/.test(f.username.value.trim())) error = "Username must be 3-30 letters, numbers or underscore.";
+            else if (!/^\S+@\S+\.\S+$/.test(f.email.value.trim())) error = "Please enter a valid email address.";
+            else if (f.phone.value.trim() && !phone.test(f.phone.value.trim())) error = "Phone number must be in the format 03XXXXXXXXX.";
+            else if (f.password.value.length < 6) error = "Password must be at least 6 characters.";
+            else if (f.password.value !== f.confirm_password.value) error = "Passwords do not match.";
+
+            if (error) {
+                e.preventDefault();
+                showBanner(f, error);
+            }
+        });
+    }
+
+    // ---------- Checkout: show receipt upload for advance payment ----------
+    const checkoutForm = document.getElementById("checkout-form");
+    if (checkoutForm) {
+        const advanceBox = document.getElementById("advance-box");
+        const receipt = document.getElementById("receipt");
+        const update = () => {
+            const advance = checkoutForm.querySelector("input[name='payment_method']:checked")?.value === "full";
+            advanceBox.classList.toggle("show", advance);
+            receipt.required = advance;
+        };
+        checkoutForm.querySelectorAll("input[name='payment_method']").forEach(r => r.addEventListener("change", update));
+        update();
+
+        checkoutForm.addEventListener("submit", (e) => {
+            let error = "";
+            if (!phone.test(checkoutForm.contact.value.trim())) error = "Phone number must be in the format 03XXXXXXXXX.";
+            else if (checkoutForm.whatsapp.value.trim() && !phone.test(checkoutForm.whatsapp.value.trim())) error = "WhatsApp number must be in the format 03XXXXXXXXX.";
+            else if (checkoutForm.address.value.trim().length < 10) error = "Please enter your complete delivery address.";
+            if (error) {
+                e.preventDefault();
+                showBanner(document.querySelector(".page-main"), error);
+            }
+        });
+    }
+
+    // ---------- Employee: new order form ----------
     const orderForm = document.getElementById("order-form");
     if (orderForm) {
         const amountInput = document.getElementById("amount");
         const receivedInput = document.getElementById("received");
         const receiptInput = document.getElementById("receipt");
-        const radios = orderForm.querySelectorAll("input[name='payment_method']");
-
-        function selectedMethod() {
-            const checked = orderForm.querySelector("input[name='payment_method']:checked");
-            return checked ? checked.value : "";
-        }
+        const selectedMethod = () => orderForm.querySelector("input[name='payment_method']:checked")?.value || "";
 
         // COD -> nothing received, Full -> everything received, Partial -> user enters amount
         function applyPaymentLogic() {
             const total = parseFloat(amountInput.value) || 0;
             const method = selectedMethod();
-
             if (method === "cod") {
                 receivedInput.value = 0;
                 receivedInput.readOnly = true;
@@ -63,73 +139,37 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         amountInput.addEventListener("input", applyPaymentLogic);
-        radios.forEach(r => r.addEventListener("change", applyPaymentLogic));
+        orderForm.querySelectorAll("input[name='payment_method']").forEach(r => r.addEventListener("change", applyPaymentLogic));
         applyPaymentLogic();
 
         orderForm.addEventListener("submit", (e) => {
             const total = parseFloat(amountInput.value) || 0;
             const received = parseFloat(receivedInput.value) || 0;
             const method = selectedMethod();
-            const phone = /^03\d{9}$/;
-            const contact = document.getElementById("contact").value.trim();
             const whatsapp = document.getElementById("whatsapp").value.trim();
             let error = "";
 
-            if (!document.getElementById("customer-name").value.trim()) {
-                error = "Please enter the customer name.";
-            } else if (!phone.test(contact)) {
-                error = "Please enter a valid contact number (e.g., 03XXXXXXXXX).";
-            } else if (whatsapp && !phone.test(whatsapp)) {
-                error = "Please enter a valid WhatsApp number (e.g., 03XXXXXXXXX).";
-            } else if (!document.getElementById("address").value.trim()) {
-                error = "Please enter the customer address.";
-            } else if (total <= 0) {
-                error = "Order amount must be greater than 0.";
-            } else if (!method) {
-                error = "Please select a payment method.";
-            } else if (method === "partial" && (received <= 0 || received >= total)) {
-                error = "For partial payment, amount received must be more than 0 and less than the order amount.";
-            } else if ((method === "partial" || method === "full") && !receiptInput.files.length) {
-                error = "Please upload the payment receipt.";
-            }
+            if (!document.getElementById("customer-name").value.trim()) error = "Please enter the customer name.";
+            else if (!phone.test(document.getElementById("contact").value.trim())) error = "Please enter a valid contact number (e.g., 03XXXXXXXXX).";
+            else if (whatsapp && !phone.test(whatsapp)) error = "Please enter a valid WhatsApp number (e.g., 03XXXXXXXXX).";
+            else if (!document.getElementById("address").value.trim()) error = "Please enter the customer address.";
+            else if (total <= 0) error = "Order amount must be greater than 0.";
+            else if (!method) error = "Please select a payment method.";
+            else if (method === "partial" && (received <= 0 || received >= total)) error = "For partial payment, amount received must be more than 0 and less than the order amount.";
+            else if ((method === "partial" || method === "full") && !receiptInput.files.length) error = "Please upload the payment receipt.";
 
             if (error) {
-                e.preventDefault();          // stop only when something is wrong
+                e.preventDefault();
                 showBanner(orderForm, error);
-                window.scrollTo({ top: 0, behavior: "smooth" });
             }
         });
-
         orderForm.addEventListener("reset", () => setTimeout(applyPaymentLogic, 0));
     }
 
     // ---------- Confirm before reject / return ----------
     document.querySelectorAll("[data-confirm]").forEach(btn => {
         btn.addEventListener("click", (e) => {
-            if (!confirm(btn.dataset.confirm)) {
-                e.preventDefault();
-            }
+            if (!confirm(btn.dataset.confirm)) e.preventDefault();
         });
     });
-
-    // ---------- Dark mode (remembered in localStorage) ----------
-    const themeToggleBtn = document.getElementById("theme-toggle");
-
-    function applyTheme(theme) {
-        document.body.classList.toggle("dark-mode", theme === "dark");
-        if (themeToggleBtn) {
-            themeToggleBtn.textContent = theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
-        }
-    }
-
-    applyTheme(localStorage.getItem("theme") || "light");
-
-    if (themeToggleBtn) {
-        themeToggleBtn.addEventListener("click", (e) => {
-            e.preventDefault();
-            const theme = document.body.classList.contains("dark-mode") ? "light" : "dark";
-            localStorage.setItem("theme", theme);
-            applyTheme(theme);
-        });
-    }
 });

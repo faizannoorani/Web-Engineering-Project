@@ -7,11 +7,13 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-$stmt = $pdo->prepare('SELECT employee_id, receipt_path FROM orders WHERE id = ?');
+$stmt = $pdo->prepare('SELECT employee_id, customer_id, receipt_path FROM orders WHERE id = ?');
 $stmt->execute([(int) ($_GET['id'] ?? 0)]);
 $order = $stmt->fetch();
 
-$allowed = $order && ($_SESSION['role'] === 'admin' || (int) $order['employee_id'] === $_SESSION['user_id']);
+$allowed = $order && ($_SESSION['role'] === 'admin'
+    || (int) $order['employee_id'] === $_SESSION['user_id']
+    || (int) $order['customer_id'] === $_SESSION['user_id']);
 $file = $order ? __DIR__ . '/' . $order['receipt_path'] : '';
 
 if (!$allowed || !$order['receipt_path'] || !is_file($file)) {

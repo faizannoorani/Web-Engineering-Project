@@ -2,6 +2,11 @@
 require_once 'includes/auth.php';
 require_role('admin');
 
+$filter = $_GET['filter'] ?? 'pending';
+if (!in_array($filter, ['pending', 'approved', 'rejected', 'all'], true)) {
+    $filter = 'pending';
+}
+
 // ---- Approve or reject an order ----
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
@@ -12,29 +17,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $status   = $action === 'approve' ? 'approved' : 'rejected';
         $dispatch = $action === 'approve' ? 'ready' : 'not_ready';
 
+        $pdo->beginTransaction();
         // Only pending orders can be reviewed
         $stmt = $pdo->prepare(
             "UPDATE orders SET status = ?, dispatch_status = ?, reviewed_at = NOW()
              WHERE id = ? AND status = 'pending'"
         );
         $stmt->execute([$status, $dispatch, $orderId]);
+        $changed = $stmt->rowCount() === 1;
 
-        if ($stmt->rowCount() === 1) {
+        // A rejected online order puts its items back in stock
+        if ($changed && $status === 'rejected') {
+            $pdo->prepare(
+                'UPDATE products p JOIN order_items oi ON oi.product_id = p.id
+                 SET p.stock = p.stock + oi.quantity WHERE oi.order_id = ?'
+            )->execute([$orderId]);
+        }
+        $pdo->commit();
+
+        if ($changed) {
             flash(order_no($orderId) . ' has been ' . $status . '.', $status === 'approved' ? 'success' : 'error');
         } else {
             flash('That order was already reviewed.', 'error');
         }
     }
-    header('Location: approvals.php?filter=' . urlencode($_GET['filter'] ?? 'pending'));
+    header('Location: approvals.php?filter=' . urlencode($filter));
     exit;
 }
 
-$filter = $_GET['filter'] ?? 'pending';
-if (!in_array($filter, ['pending', 'approved', 'rejected', 'all'], true)) {
-    $filter = 'pending';
-}
-
-$sql = 'SELECT o.*, u.full_name AS employee FROM orders o JOIN users u ON u.id = o.employee_id';
+$sql = "SELECT o.*, e.full_name AS employee, c.username AS customer_user
+        FROM orders o
+        LEFT JOIN users e ON e.id = o.employee_id
+        LEFT JOIN users c ON c.id = o.customer_id";
 if ($filter !== 'all') {
     $sql .= ' WHERE o.status = ?';
 }
@@ -43,41 +57,60 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute($filter !== 'all' ? [$filter] : []);
 $orders = $stmt->fetchAll();
 
+// Items of online orders
+$itemsByOrder = [];
+if ($orders) {
+    $ids = array_column($orders, 'id');
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $pdo->prepare("SELECT * FROM order_items WHERE order_id IN ($in)");
+    $stmt->execute($ids);
+    foreach ($stmt as $row) {
+        $itemsByOrder[$row['order_id']][] = $row;
+    }
+}
+
+$counts = $pdo->query(
+    "SELECT COUNT(*) AS all_, COALESCE(SUM(status='pending'),0) AS pending,
+            COALESCE(SUM(status='approved'),0) AS approved, COALESCE(SUM(status='rejected'),0) AS rejected FROM orders"
+)->fetch();
+
 $pageTitle = 'Order Approvals';
 require 'includes/header.php';
 ?>
-    <h2 class="page-title">Order Approval</h2>
+    <h1 class="page-heading">Order Approvals</h1>
     <?= show_flash() ?>
 
-    <p class="filters">
-      Show:
+    <div class="tabs">
       <?php foreach (['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected', 'all' => 'All'] as $key => $label): ?>
-        <a class="btn btn-small <?= $filter === $key ? '' : 'btn-gray' ?>" href="approvals.php?filter=<?= $key ?>"><?= $label ?></a>
+        <a href="approvals.php?filter=<?= $key ?>" class="tab<?= $filter === $key ? ' active' : '' ?>"><?= $label ?> <span><?= (int) $counts[$key === 'all' ? 'all_' : $key] ?></span></a>
       <?php endforeach; ?>
-    </p>
+    </div>
 
     <section class="box">
-      <h3><?= e(ucfirst($filter)) ?> Orders</h3>
       <?php if (!$orders): ?>
-        <p>No orders to show.</p>
+        <p>No <?= $filter === 'all' ? '' : e($filter) ?> orders to show.</p>
       <?php else: ?>
         <div class="table-wrapper">
           <table>
-            <tr><th>Order ID</th><th>Employee</th><th>Customer</th><th>Contact</th><th>Address</th><th>Items</th><th>Amount</th><th>Received</th><th>Payment</th><th>Receipt</th><th>Status</th><th>Action</th></tr>
+            <tr><th>Order</th><th>Source</th><th>Customer</th><th>Address</th><th>Items</th><th>Amount</th><th>Payment</th><th>Receipt</th><th>Status</th><th>Action</th></tr>
             <?php foreach ($orders as $o): ?>
               <tr>
-                <td><?= order_no((int) $o['id']) ?></td>
-                <td><?= e($o['employee']) ?></td>
-                <td><?= e($o['customer_name']) ?></td>
-                <td><?= e($o['contact']) ?><?= $o['whatsapp'] ? '<br><small>WA: ' . e($o['whatsapp']) . '</small>' : '' ?></td>
-                <td><?= e($o['address']) ?></td>
-                <td><?= e($o['description']) ?></td>
-                <td><?= rs($o['amount']) ?></td>
-                <td><?= rs($o['received']) ?></td>
+                <td><strong><?= order_no((int) $o['id']) ?></strong><br><small><?= e(date('d M, h:i A', strtotime($o['created_at']))) ?></small></td>
+                <td><?= $o['source'] === 'online' ? '🌐 Online<br><small>@' . e($o['customer_user']) . '</small>' : '👤 ' . e($o['employee']) ?></td>
+                <td><?= e($o['customer_name']) ?><br><small><?= e($o['contact']) ?><?= $o['whatsapp'] ? ' · WA ' . e($o['whatsapp']) : '' ?></small></td>
+                <td class="cell-wide"><?= e($o['address']) ?></td>
+                <td class="cell-wide">
+                  <?php if (!empty($itemsByOrder[$o['id']])): ?>
+                    <?php foreach ($itemsByOrder[$o['id']] as $it): ?><div><?= (int) $it['quantity'] ?> × <?= e($it['product_name']) ?></div><?php endforeach; ?>
+                  <?php else: ?>
+                    <?= e($o['description']) ?>
+                  <?php endif; ?>
+                </td>
+                <td><?= rs($o['amount']) ?><br><small>Recv: <?= rs($o['received']) ?></small></td>
                 <td><?= e(payment_label($o['payment_method'])) ?></td>
                 <td><?= $o['receipt_path'] ? '<a href="receipt.php?id=' . (int) $o['id'] . '" target="_blank">View</a>' : '-' ?></td>
                 <td><span class="status <?= e($o['status']) ?>"><?= e(ucfirst($o['status'])) ?></span></td>
-                <td>
+                <td class="nowrap">
                   <?php if ($o['status'] === 'pending'): ?>
                     <form method="post" action="approvals.php?filter=<?= e($filter) ?>" class="inline-form">
                       <?= csrf_field() ?>

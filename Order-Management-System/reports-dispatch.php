@@ -51,7 +51,7 @@ $orders = $pdo->query(
 $pageTitle = 'Reports & Dispatch';
 require 'includes/header.php';
 ?>
-    <h2 class="page-title">Reports &amp; Dispatch</h2>
+    <h1 class="page-heading">Reports &amp; Dispatch</h1>
     <?= show_flash() ?>
 
     <section class="card-container">

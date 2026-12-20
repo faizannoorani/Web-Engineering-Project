@@ -1,44 +1,57 @@
-# Web Engineering Project - Order Management System
+# Web Engineering Project - ShopEase (Order Management System)
 
-A web application where **employees** submit customer orders with payment details, and an **administrator** reviews, approves or rejects them, tracks payments, commission and dispatch.
+**ShopEase** is an online store with a full order management back office.
+Visitors browse products by category, customers sign up and place orders, employees enter phone/WhatsApp orders, and admins approve orders, manage products and handle dispatch.
 
 Built with **HTML, CSS, JavaScript, PHP (PDO) and MySQL**.
 
 ## Features
 
-**Employee**
-- Secure login (passwords stored as bcrypt hashes)
-- Submit new orders: customer details, order amount, payment method (COD / Partial / Full), received amount and payment receipt upload
-- Client-side **and** server-side validation (Pakistani phone format `03XXXXXXXXX`, amounts, required receipt)
-- View own orders with live status and tracking number
-- Dashboard and monthly commission (5% of approved order amount)
+**Visitors (no login)**
+- Home page with banners, shop-by-category, flash deals, featured products and new arrivals
+- 6 categories like Daraz: Shoes, Shirts, Clothing, Perfumes, Watches, Bags (31 products with pictures)
+- Category pages with price filter and sorting, product search, product detail page
+- Shopping cart (works before login, kept after login/signup)
 
-**Administrator**
-- Dashboard with live totals: orders, payments received, pending approvals, balance, commission
-- Approve or reject pending orders, view uploaded receipts
-- Dispatch management: enter tracking number, mark dispatched or returned
-- Employee overview and **create new employee accounts**
+**Customers**
+- Sign up and login (username or email)
+- Checkout with Cash on Delivery or Advance Payment (receipt upload)
+- My Orders page with order status and tracking number
+
+**Employees**
+- Enter customer orders with payment method (COD / Partial / Full) and receipt
+- Own orders, dashboard and monthly commission (5% of approved sales)
+
+**Admins**
+- Dashboard: orders, revenue, pending balance, low stock, staff overview
+- Approve or reject orders (online and employee orders); rejecting puts the stock back
+- Products: add, edit, hide/show, upload real pictures
+- Dispatch: tracking number, dispatched or returned
+- Create employee or admin accounts
 
 **Security**
-- Sessions with role-based page protection
+- Passwords stored as bcrypt hashes, sessions with role-based page protection
 - Prepared statements everywhere (SQL injection protection)
-- Output escaping with `htmlspecialchars` (XSS protection)
-- CSRF tokens on every form
-- Receipts are only visible to the admin and the employee who uploaded them
-- Database password is kept in `config/db.local.php`, which is never committed to Git
+- Output escaping with `htmlspecialchars` (XSS protection), CSRF tokens on every form
+- Receipts visible only to the admin and the order's owner
+- Database password kept in `config/db.local.php`, which is never committed to Git
 
 ## Project Structure
 
 ```
 Order-Management-System/
 ├── config/db.php          Database connection (reads config/db.local.php)
-├── includes/              auth.php (session + helpers), header.php, footer.php
-├── database.sql           Creates the web_engineering database, tables and starter accounts
-├── index.php, login.php, logout.php
-├── employee-dashboard.php, new-order.php, my-orders.php, commission.php
-├── admin-dashboard.php, approvals.php, reports-dispatch.php, receipt.php
+├── includes/              auth.php (session, cart, helpers), header.php, footer.php
+├── database.sql           Creates the web_engineering database, tables, accounts and products
+├── setup.sh               One-time setup script
+├── index.php              Home page
+├── products.php, product.php, cart.php, checkout.php, signup.php, login.php, logout.php
+├── my-orders.php          Customer orders / employee orders
+├── employee-dashboard.php, new-order.php, commission.php
+├── admin-dashboard.php, approvals.php, admin-products.php, reports-dispatch.php, receipt.php
+├── images/                Category and product pictures
 ├── css/style.css, js/script.js
-└── uploads/               Payment receipts (not committed to Git)
+└── uploads/               Receipts and uploaded product pictures (not committed to Git)
 ```
 
 ## Setup (Ubuntu)
@@ -54,7 +67,7 @@ cd Web-Engineering-Project/Order-Management-System
 
 # 3. One-time setup: asks for your MySQL username/password, saves them in
 #    config/db.local.php (never uploaded to GitHub) and creates the
-#    web_engineering database, tables and starter users. Safe to run again.
+#    web_engineering database, tables, accounts and products.
 bash setup.sh
 
 # 4. Run the app
@@ -73,9 +86,17 @@ sudo mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_passwo
 
 | Role     | Username | Password   |
 |----------|----------|------------|
-| Admin    | admin    | admin123   |
+| Admin    | faizan   | 123456     |
+| Admin    | mateen   | 123456     |
+| Admin    | qasim    | 123456     |
+| Admin    | daniyal  | 123456     |
 | Employee | hamza    | hamza123   |
 | Employee | fatima   | fatima123  |
+| Customer | ahmed    | 123456     |
+
+New customers can create their own account from **Sign Up**.
+
+> Note: `database.sql` (and `setup.sh`) **resets** the database: all tables are recreated with the starter data. Run it again only when you want a fresh start.
 
 ## Database on Another Computer (optional)
 
@@ -91,4 +112,4 @@ sudo mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_passwo
 
 ## Credits
 
-Original front-end design based on [mateenarshad5046/Order-Management-System](https://github.com/mateenarshad5046/Order-Management-System).
+Original order-form design based on [mateenarshad5046/Order-Management-System](https://github.com/mateenarshad5046/Order-Management-System).
