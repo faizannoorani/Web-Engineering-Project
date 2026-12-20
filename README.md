@@ -52,15 +52,12 @@ sudo apt install php php-mysql mysql-server
 git clone https://github.com/faizannoorani/Web-Engineering-Project.git
 cd Web-Engineering-Project/Order-Management-System
 
-# 3. Create the web_engineering database, tables and starter users
-#    (asks for your MySQL root password; safe to run again, data is kept)
-mysql -u root -p < database.sql
+# 3. One-time setup: asks for your MySQL username/password, saves them in
+#    config/db.local.php (never uploaded to GitHub) and creates the
+#    web_engineering database, tables and starter users. Safe to run again.
+bash setup.sh
 
-# 4. Put your MySQL password in a local config file (not uploaded to GitHub)
-cp config/db.local.example.php config/db.local.php
-nano config/db.local.php      # set 'pass' => 'your MySQL root password'
-
-# 5. Run the app
+# 4. Run the app
 php -S localhost:8000
 ```
 
