@@ -1,21 +1,30 @@
 <?php
 // ---------------------------------------------------------
 // Database connection settings
-// If MySQL runs on another computer, put that computer's IP in DB_HOST.
+//
+// Defaults are below. Your real password goes in config/db.local.php,
+// which is NOT uploaded to GitHub (see .gitignore).
+// Copy config/db.local.example.php to config/db.local.php and edit it.
 // ---------------------------------------------------------
-const DB_HOST = 'localhost';
-const DB_NAME = 'oms_db';
-const DB_USER = 'oms_user';
-const DB_PASS = 'Oms@12345';
+$dbConfig = [
+    'host' => 'localhost',        // IP of the MySQL computer if it is another machine
+    'name' => 'web_engineering',  // database name
+    'user' => 'root',             // MySQL user
+    'pass' => '',                 // set in config/db.local.php
+];
+
+if (is_file(__DIR__ . '/db.local.php')) {
+    $dbConfig = array_merge($dbConfig, require __DIR__ . '/db.local.php');
+}
 
 // Commission paid to employees on approved orders (5%)
 const COMMISSION_RATE = 0.05;
 
 try {
     $pdo = new PDO(
-        'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',
-        DB_USER,
-        DB_PASS,
+        'mysql:host=' . $dbConfig['host'] . ';dbname=' . $dbConfig['name'] . ';charset=utf8mb4',
+        $dbConfig['user'],
+        $dbConfig['pass'],
         [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -24,5 +33,7 @@ try {
     );
 } catch (PDOException $e) {
     http_response_code(500);
-    exit('Database connection failed. Check config/db.php and make sure MySQL is running and database.sql has been imported.');
+    exit('Database connection failed. Check config/db.local.php (user, password, database name), '
+       . 'make sure MySQL is running and database.sql has been imported.');
 }
+unset($dbConfig);

@@ -1,25 +1,18 @@
 -- =========================================================
 -- Order Management System - Database Setup
--- Run once:   sudo mysql < database.sql
--- Creates the database, a dedicated MySQL user, the tables
--- and three starter accounts.
+-- Run:   mysql -u root -p < database.sql
+-- Creates the web_engineering database (if missing), the tables
+-- and three starter accounts. Safe to run again: existing data is kept.
 -- =========================================================
 
-DROP DATABASE IF EXISTS oms_db;
-CREATE DATABASE oms_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS web_engineering CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
--- Dedicated database user (the app never uses root)
-DROP USER IF EXISTS 'oms_user'@'localhost';
-CREATE USER 'oms_user'@'localhost' IDENTIFIED BY 'Oms@12345';
-GRANT SELECT, INSERT, UPDATE, DELETE ON oms_db.* TO 'oms_user'@'localhost';
-FLUSH PRIVILEGES;
-
-USE oms_db;
+USE web_engineering;
 
 -- ---------------------------------------------------------
 -- Users: administrators and employees
 -- ---------------------------------------------------------
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id            INT AUTO_INCREMENT PRIMARY KEY,
     full_name     VARCHAR(100) NOT NULL,
     username      VARCHAR(50)  NOT NULL UNIQUE,
@@ -31,7 +24,7 @@ CREATE TABLE users (
 -- ---------------------------------------------------------
 -- Orders submitted by employees
 -- ---------------------------------------------------------
-CREATE TABLE orders (
+CREATE TABLE IF NOT EXISTS orders (
     id              INT AUTO_INCREMENT PRIMARY KEY,
     employee_id     INT NOT NULL,
     customer_name   VARCHAR(100) NOT NULL,
@@ -57,7 +50,7 @@ CREATE TABLE orders (
 --   hamza  / hamza123   (Employee)
 --   fatima / fatima123  (Employee)
 -- ---------------------------------------------------------
-INSERT INTO users (full_name, username, password_hash, role) VALUES
+INSERT IGNORE INTO users (full_name, username, password_hash, role) VALUES
 ('System Admin', 'admin',  '$2y$10$AZRaFgIZ3Mwa4TeijiiqmO/npvBfwUuLA2K7kCmYRkb4/CCxPXwfS', 'admin'),
 ('Hamza Raza',   'hamza',  '$2y$10$RD7SY6nGc2ogEIr1/Wy1iOh.eIJBEJk446A6hm0f4V44fR4fFgAbm', 'employee'),
 ('Fatima Zahra', 'fatima', '$2y$10$SkKMjbqyAsW1nr1RcZ9KJOp1KK8iStdxoT1RZdgTSSQ2I7on.wZxe', 'employee');
