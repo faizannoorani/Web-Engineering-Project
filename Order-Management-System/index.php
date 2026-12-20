@@ -1,26 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Home | Order Management System</title>
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-
-  <header>
-    <h1><a href="index.html">Order Management System</a></h1>
-    <nav id="main-nav">
-      <ul>
-        <li><a href="index.html" class="active">Home</a></li>
-        <li><a href="login.html">Login</a></li>
-        <li><a href="#" id="theme-toggle">🌙 Dark Mode</a></li>
-      </ul>
-    </nav>
-  </header>
-
-  <main>
-
+<?php
+require_once 'includes/auth.php';
+$pageTitle = 'Home';
+require 'includes/header.php';
+?>
     <section class="hero">
       <h2>Manage Customer Orders Easily</h2>
       <p>
@@ -30,8 +12,13 @@
         track balances and prepare dispatch reports - all in one place.
       </p>
       <p>
-        <a class="btn" href="login.html">Employee Login</a>
-        <a class="btn btn-green" href="login.html">Admin Login</a>
+        <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
+          <a class="btn" href="admin-dashboard.php">Go to Admin Dashboard</a>
+        <?php elseif (($_SESSION['role'] ?? '') === 'employee'): ?>
+          <a class="btn" href="employee-dashboard.php">Go to My Dashboard</a>
+        <?php else: ?>
+          <a class="btn" href="login.php">Login</a>
+        <?php endif; ?>
       </p>
     </section>
 
@@ -50,7 +37,7 @@
         <p>Employees can see their monthly commission.</p>
       </article>
       <article class="card red">
-        <h3>Reports  Dispatch</h3>
+        <h3>Reports &amp; Dispatch</h3>
         <p>Admin views reports and dispatch information.</p>
       </article>
     </section>
@@ -59,14 +46,4 @@
       <h3>How It Works</h3>
       <p class="workflow">Login &rarr; Submit Order &rarr; Pending &rarr; Admin Review &rarr; Approved / Rejected &rarr; Dispatch</p>
     </section>
-
-  </main>
-
-  <footer>
-    <p> 2026 Order Management System </p>
-  </footer>
-
-
-  <script src="js/script.js"></script>
-</body>
-</html>
+<?php require 'includes/footer.php'; ?>
